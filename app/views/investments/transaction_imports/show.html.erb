@@ -53,7 +53,27 @@
                   </td>
                   <td class="px-2 py-3 font-semibold <%= value_color %>"><%= row["movement_type"].present? ? I18n.t("activerecord.attributes.investments/transaction.transaction_types.#{row["movement_type"]}", default: row["movement_type"]) : "-" %></td>
                   <td class="px-2 py-3 font-medium text-slate-900"><%= row["source_symbol"].presence || "-" %></td>
-                  <td class="px-2 py-3 text-slate-700"><%= row["symbol"].presence || "A selecionar" %></td>
+                  <td class="px-2 py-3 text-slate-700">
+                    <% selected_asset = @assets_by_id[row["asset_id"].to_i] %>
+                    <% if valid && selected_asset.nil? %>
+                      <%= render "asset_selector", asset: nil, line_number: row["line_number"] %>
+                    <% else %>
+                      <% if selected_asset %>
+                        <div class="flex items-center gap-2 whitespace-nowrap">
+                          <span><%= selected_asset.symbol %> - <%= selected_asset.name %></span>
+                          <%= button_tag type: :button,
+                                         data: { modal_target: "b3-asset-edit-#{row["line_number"]}" },
+                                         class: "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-900",
+                                         title: "Alterar ativo",
+                                         aria: { label: "Alterar ativo" } do %>
+                            <i class="fa-solid fa-pen-to-square text-xs" aria-hidden="true"></i>
+                          <% end %>
+                        </div>
+                      <% else %>
+                        <%= row["asset_symbol"].presence || row["symbol"].presence || "A selecionar" %>
+                      <% end %>
+                    <% end %>
+                  </td>
                   <td class="px-2 py-3 text-center text-slate-700"><%= row["quantity"].present? ? number_with_precision(row["quantity"], precision: 0, delimiter: ".") : "-" %></td>
                   <td class="px-2 py-3 text-right text-slate-700"><%= row["price"].present? ? number_to_currency(row["price"], unit: "R$ ", separator: ",", delimiter: ".") : "-" %></td>
                   <td class="px-2 py-3 text-right font-semibold <%= value_color %>"><%= row["amount"].present? ? number_to_currency(row["amount"], unit: "R$ ", separator: ",", delimiter: ".") : "-" %></td>
@@ -82,6 +102,20 @@
             </tbody>
           </table>
         </div>
+
+        <% @transaction_import.rows.each do |row| %>
+          <% selected_asset = @assets_by_id[row["asset_id"].to_i] %>
+          <% next unless row["status"] == "valid" && selected_asset %>
+          <%= render ModalComponent.new(id: "b3-asset-edit-#{row["line_number"]}", title: "Alterar ativo") do %>
+            <p class="text-sm text-slate-600">Escolha o ativo correspondente à negociação <strong><%= row["source_symbol"] %></strong>.</p>
+            <div class="mt-4">
+              <%= render "asset_selector", asset: selected_asset, line_number: row["line_number"] %>
+            </div>
+            <div class="mt-6 flex justify-end">
+              <%= button_tag "Aplicar", type: :button, data: { modal_close: true }, class: "rounded-xl bg-[#000080] px-4 py-2 text-sm font-semibold text-white hover:bg-[#000066]" %>
+            </div>
+          <% end %>
+        <% end %>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <%= submit_tag "Salvar revisão", class: "inline-flex items-center rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800" %>

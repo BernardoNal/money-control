@@ -3,6 +3,7 @@ module Investments
     before_action :set_portfolio
     before_action :set_transaction_import, only: %i[show update cancel]
     before_action :load_portfolios, only: %i[new create show update]
+    before_action :load_assets, only: %i[new create show update]
 
     def new
       @transaction_import = @portfolio.transaction_imports.new
@@ -79,6 +80,12 @@ module Investments
       @portfolios_by_id = @portfolios.index_by(&:id)
     end
 
+    def load_assets
+      @assets = Investments::Asset.where(active: true).order(:symbol)
+      @assets_by_id = @assets.index_by(&:id)
+      @assets_by_symbol = @assets.index_by { |asset| asset.symbol.to_s.upcase }
+    end
+
     def selected_lines
       values = params[:selected_lines]
       values = values.to_unsafe_h.values if values.respond_to?(:to_unsafe_h)
@@ -90,9 +97,15 @@ module Investments
       values.respond_to?(:permit) ? values.permit!.to_h.transform_keys(&:to_s) : {}
     end
 
+    def asset_selections
+      values = params[:row_assets]
+      values.respond_to?(:permit) ? values.permit!.to_h.transform_keys(&:to_s) : {}
+    end
+
     def apply_review_changes
       selected = selected_lines
       portfolios = portfolio_selections
+      assets = asset_selections
       errors = []
 
       rows = @transaction_import.rows.map do |row|
@@ -100,13 +113,22 @@ module Investments
 
         line = row["line_number"].to_s
         portfolio_id = portfolios[line].presence || row["portfolio_id"].presence || @portfolio.id
+        asset_id = assets[line].presence || row["asset_id"].presence
         unless @portfolios_by_id.key?(portfolio_id.to_i)
           errors << "Selecione uma carteira válida para a linha #{line}."
           next row
         end
 
+        if selected.include?(line) && !@assets_by_id.key?(asset_id.to_i)
+          errors << "Selecione um ativo válido para a linha #{line}."
+          next row
+        end
+
         row.merge(
           "portfolio_id" => portfolio_id.to_i,
+          "asset_id" => asset_id.presence&.to_i,
+          "asset_symbol" => @assets_by_id[asset_id.to_i]&.symbol,
+          "requires_review" => selected.include?(line) && asset_id.blank?,
           "selected" => selected.include?(line)
         )
       end
@@ -115,6 +137,8 @@ module Investments
     end
 
     def serialize_row(row)
+      asset = @assets_by_symbol[row.symbol.to_s.upcase]
+
       {
         "line_number" => row.line_number,
         "portfolio_id" => @portfolio.id,
@@ -125,13 +149,16 @@ module Investments
         "institution" => row.institution,
         "source_symbol" => row.source_symbol,
         "symbol" => row.symbol,
+        "asset_id" => asset&.id,
+        "asset_symbol" => asset&.symbol,
         "quantity" => row.quantity&.to_s("F"),
         "price" => row.price&.to_s("F"),
         "amount" => row.amount&.to_s("F"),
         "status" => row.status.to_s,
         "errors" => row.errors,
         "unsupported_reason" => row.unsupported_reason,
-        "selected" => row.status == :valid
+        "requires_review" => row.status == :valid && asset.nil?,
+        "selected" => row.status == :valid && asset.present?
       }
     end
 

@@ -9,6 +9,10 @@ RSpec.describe "Investments::TransactionImports", type: :request do
     Investments::Portfolio.create!(name: "B3 Portfolio", user: user)
   end
 
+  let!(:asset) do
+    Investments::Asset.create!(name: "Banco do Brasil", symbol: "BBAS3", category: :stock, currency: "BRL")
+  end
+
   before { sign_in user }
 
   def xlsx
@@ -58,7 +62,7 @@ RSpec.describe "Investments::TransactionImports", type: :request do
 
     transaction_import = Investments::TransactionImport.last
     expect(response).to redirect_to(investments_portfolio_transaction_import_preview_path(portfolio, transaction_import))
-    expect(transaction_import.rows.first).to include("symbol" => "BBAS3", "selected" => true)
+    expect(transaction_import.rows.first).to include("symbol" => "BBAS3", "asset_id" => asset.id, "selected" => true)
     expect(transaction_import.rows.second).to include("status" => "unsupported", "selected" => false)
   ensure
     file&.tempfile&.close!
@@ -73,6 +77,10 @@ RSpec.describe "Investments::TransactionImports", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("BBAS3F", "BBAS3", "Compra", "Quantidade", "Preço", "Valor", "Fora do escopo", "Transferência")
+    expect(response.body).to include("BBAS3 - Banco do Brasil")
+    expect(response.body).to include('data-modal-target="b3-asset-edit-2"', "Alterar ativo")
+    expect(response.body).to include("data-searchable-select", "Busque para selecionar")
+    expect(response.body.scan('name="row_assets[2]"').size).to eq(1)
     expect(response.body).not_to include(">buy<")
   ensure
     file&.tempfile&.close!
