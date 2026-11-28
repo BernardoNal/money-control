@@ -77,6 +77,15 @@ RSpec.describe Investments::TransactionImports::B3XlsxParser do
     )
   end
 
+  it "rejects fractional quantities" do
+    result = parse([
+      ["Data do Negócio", "Tipo de Movimentação", "Código de Negociação", "Quantidade", "Preço", "Valor"],
+      ["28/10/2026", "Compra", "BBAS3", "10,5", "25,50", "267,75"]
+    ])
+
+    expect(result.invalid_rows.first.errors).to include("Quantidade deve ser um número inteiro.")
+  end
+
   it "reports missing required columns before parsing rows" do
     result = parse([
       ["Data do Negócio", "Tipo de Movimentação", "Código de Negociação"],

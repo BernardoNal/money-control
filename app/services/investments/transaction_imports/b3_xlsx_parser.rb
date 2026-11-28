@@ -179,6 +179,7 @@ module Investments
         errors = []
         date = parse_date(values[:date], errors)
         quantity = parse_decimal(values[:quantity], errors, "Quantidade")
+        errors << "Quantidade deve ser um número inteiro." if quantity && quantity.frac != 0
         price = parse_decimal(values[:price], errors, "Preço")
         amount = parse_decimal(values[:amount], errors, "Valor")
         movement_key = normalize_header(values[:movement_type])

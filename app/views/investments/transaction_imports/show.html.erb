@@ -1,0 +1,99 @@
+<div class="mx-auto w-full max-w-7xl">
+  <section class="rounded-[2rem] border border-slate-300 bg-white p-8 shadow-sm sm:p-10">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <%= render ButtonComponent.new(label: "Voltar para a carteira", href: investments_portfolio_path(@portfolio), variant: :soft_olive, icon: "fa-solid fa-arrow-left") %>
+        <p class="mt-8 text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Revisão da importação</p>
+        <h1 class="mt-3 max-w-full break-words text-3xl font-semibold text-slate-950"><%= @transaction_import.original_filename %></h1>
+        <p class="mt-2 text-slate-600">Carteira: <%= @portfolio.name %></p>
+      </div>
+      <%= render ButtonComponent.new(label: "Cancelar", href: investments_portfolio_transaction_import_cancel_path(@portfolio, @transaction_import), variant: :soft_olive, icon: "fa-solid fa-xmark", data: { turbo_method: :delete, turbo_confirm: "Cancelar esta importação?" }) if @transaction_import.cancelable? %>
+    </div>
+
+    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <% { "valid" => ["Válidas", "text-emerald-700"], "invalid" => ["Com erro", "text-red-700"], "unsupported" => ["Fora do escopo", "text-slate-600"], "selected" => ["Selecionadas", "text-blue-700"], "excluded" => ["Excluídas", "text-slate-600"] }.each do |key, (label, color)| %>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <p class="whitespace-nowrap text-sm text-slate-500"><%= label %></p>
+          <p class="mt-1 text-2xl font-semibold <%= color %>"><%= @transaction_import.summary[key].to_i %></p>
+        </div>
+      <% end %>
+    </div>
+
+    <% if @transaction_import.pending? %>
+      <%= form_with url: investments_portfolio_transaction_import_update_path(@portfolio, @transaction_import), method: :patch, class: "mt-8" do %>
+        <div class="overflow-x-auto rounded-2xl border border-slate-400">
+          <table class="w-full min-w-[1320px] divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-600 text-xs uppercase tracking-wide text-slate-300">
+              <tr>
+                <th class="px-2 py-3">Data</th>
+                <th class="px-2 py-3">Carteira</th>
+                <th class="px-2 py-3">Tipo</th>
+                <th class="px-2 py-3">Código B3</th>
+                <th class="px-2 py-3">Ativo</th>
+                <th class="px-2 py-3">Quantidade</th>
+                <th class="px-2 py-3">Preço</th>
+                <th class="px-2 py-3">Valor</th>
+                <th class="px-2 py-3">Instituição</th>
+                <th class="px-2 py-3">Status</th>
+                <th class="px-2 py-3">Importar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% @transaction_import.rows.each do |row| %>
+                <% valid = row["status"] == "valid" %>
+                <% value_color = row["movement_type"] == "sell" ? "text-rose-600" : "text-emerald-700" %>
+                <tr>
+                  <td class="px-3 py-3 text-slate-700"><%= row["date"].present? ? Date.parse(row["date"]).strftime("%d/%m/%Y") : "-" %></td>
+                  <td class="px-3 py-3 text-slate-700">
+                    <% if valid %>
+                      <%= select_tag "row_portfolios[#{row["line_number"]}]", options_from_collection_for_select(@portfolios, :id, :name, row["portfolio_id"] || @portfolio.id), class: "min-w-48 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" %>
+                    <% else %>
+                      <%= @portfolios_by_id[row["portfolio_id"].to_i]&.name || @portfolio.name %>
+                    <% end %>
+                  </td>
+                  <td class="px-2 py-3 font-semibold <%= value_color %>"><%= row["movement_type"].present? ? I18n.t("activerecord.attributes.investments/transaction.transaction_types.#{row["movement_type"]}", default: row["movement_type"]) : "-" %></td>
+                  <td class="px-2 py-3 font-medium text-slate-900"><%= row["source_symbol"].presence || "-" %></td>
+                  <td class="px-2 py-3 text-slate-700"><%= row["symbol"].presence || "A selecionar" %></td>
+                  <td class="px-2 py-3 text-center text-slate-700"><%= row["quantity"].present? ? number_with_precision(row["quantity"], precision: 0, delimiter: ".") : "-" %></td>
+                  <td class="px-2 py-3 text-right text-slate-700"><%= row["price"].present? ? number_to_currency(row["price"], unit: "R$ ", separator: ",", delimiter: ".") : "-" %></td>
+                  <td class="px-2 py-3 text-right font-semibold <%= value_color %>"><%= row["amount"].present? ? number_to_currency(row["amount"], unit: "R$ ", separator: ",", delimiter: ".") : "-" %></td>
+                  <td class="px-2 py-3 text-slate-700"><%= row["institution"].presence || "-" %></td>
+                  <td class="px-2 py-3">
+                    <% label, color = if row["status"] == "invalid"
+                                         ["Com erro", "text-red-700"]
+                                       elsif row["status"] == "unsupported"
+                                         ["Fora do escopo", "text-slate-600"]
+                                       else
+                                         ["Válida", "text-emerald-700"]
+                                       end %>
+                    <span class="whitespace-nowrap font-semibold <%= color %>"><%= label %></span>
+                    <% if row["unsupported_reason"].present? %><p class="mt-1 max-w-xs text-xs text-slate-500"><%= row["unsupported_reason"] %></p><% end %>
+                    <% if row["errors"].present? %><p class="mt-1 max-w-xs text-xs text-red-700"><%= row["errors"].to_sentence %></p><% end %>
+                  </td>
+                  <td class="px-3 py-3">
+                    <% if valid %>
+                      <%= check_box_tag "selected_lines[]", row["line_number"], row.fetch("selected", true), class: "h-4 w-4 rounded border-slate-300 text-slate-950" %>
+                    <% else %>
+                      <span class="text-slate-400">-</span>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <%= submit_tag "Salvar revisão", class: "inline-flex items-center rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800" %>
+          <p class="text-sm text-slate-500">A confirmação e a criação das movimentações serão adicionadas no próximo checkpoint.</p>
+        </div>
+      <% end %>
+    <% elsif @transaction_import.status == "completed" %>
+      <div class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Esta importação já foi concluída.</div>
+    <% elsif @transaction_import.status == "expired" %>
+      <div class="mt-8 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">Esta importação expirou e não pode mais ser revisada.</div>
+    <% else %>
+      <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700">Esta importação foi cancelada.</div>
+    <% end %>
+  </section>
+</div>

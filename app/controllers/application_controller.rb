@@ -33,6 +33,8 @@ class ApplicationController < ActionController::Base
       investments_assets_path
     when "investments/portfolios"
       investments_portfolios_path
+      when "investments/transaction_imports"
+        investments_portfolios_path
     when "investments/incomes"
       investments_incomes_path
     when "investments/transactions"
