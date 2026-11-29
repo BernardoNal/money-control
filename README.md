@@ -12,6 +12,7 @@ Money Control is a Ruby on Rails application for organizing personal finances. I
 - Manage investment portfolios and positions.
 - Track investment transactions and income records.
 - Import investment income from XLSX files with manual review and duplicate checks.
+- Import investment movements from B3 negotiation spreadsheets with asset review, portfolio selection, duplicate detection, and atomic confirmation.
 - View portfolio performance, market values, income analytics, and tax reports.
 - Hide sensitive financial values with the global privacy control.
 - Generate administrator-only PostgreSQL backups.

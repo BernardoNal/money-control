@@ -12,6 +12,7 @@ O Money Control é uma aplicação Ruby on Rails para organização de finanças
 - Gerenciar carteiras de investimentos e posições.
 - Acompanhar movimentações de investimentos e recebíveis.
 - Importar recebíveis de investimentos a partir de arquivos XLSX com revisão manual e verificação de duplicidades.
+- Importar movimentações de investimentos a partir de planilhas de negociação da B3, com revisão de ativos, seleção de carteira, detecção de duplicidades e confirmação atômica.
 - Consultar desempenho de carteiras, valores de mercado, análises de recebíveis e relatórios fiscais.
 - Ocultar valores financeiros sensíveis com o controle global de privacidade.
 - Gerar backups PostgreSQL com acesso restrito a administradores.

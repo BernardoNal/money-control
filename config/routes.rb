@@ -20,6 +20,12 @@ Rails.application.routes.draw do
       get "income-import/:id", to: "income_imports#show", as: :income_import_preview
       patch "income-import/:id", to: "income_imports#update", as: :income_import_update
       post "income-import/:id/confirm", to: "income_imports#confirm", as: :income_import_confirm
+      get "transaction-import", to: "transaction_imports#new", as: :transaction_import
+      post "transaction-import", to: "transaction_imports#create", as: :transaction_import_create
+      get "transaction-import/:id", to: "transaction_imports#show", as: :transaction_import_preview
+      patch "transaction-import/:id", to: "transaction_imports#update", as: :transaction_import_update
+      post "transaction-import/:id/confirm", to: "transaction_imports#confirm", as: :transaction_import_confirm
+      delete "transaction-import/:id", to: "transaction_imports#cancel", as: :transaction_import_cancel
     end
     resources :incomes
     get "income-tax-report", to: "income_tax_reports#show", as: :income_tax_report

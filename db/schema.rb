@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_23_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_28_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -108,6 +108,20 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_23_000001) do
     t.index ["user_id"], name: "index_investments_portfolios_on_user_id"
   end
 
+  create_table "investments_transaction_imports", force: :cascade do |t|
+    t.bigint "portfolio_id", null: false
+    t.string "original_filename", null: false
+    t.string "status", default: "pending", null: false
+    t.jsonb "rows", default: [], null: false
+    t.jsonb "summary", default: {}, null: false
+    t.datetime "expires_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["portfolio_id", "status"], name: "idx_on_portfolio_id_status_0befe27a09"
+    t.index ["portfolio_id"], name: "index_investments_transaction_imports_on_portfolio_id"
+  end
+
   create_table "investments_transactions", force: :cascade do |t|
     t.bigint "portfolio_id", null: false
     t.bigint "asset_id", null: false
@@ -180,6 +194,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_23_000001) do
   add_foreign_key "investments_incomes", "investments_assets", column: "asset_id"
   add_foreign_key "investments_incomes", "investments_portfolios", column: "portfolio_id"
   add_foreign_key "investments_portfolios", "users"
+  add_foreign_key "investments_transaction_imports", "investments_portfolios", column: "portfolio_id"
   add_foreign_key "investments_transactions", "investments_assets", column: "asset_id"
   add_foreign_key "investments_transactions", "investments_portfolios", column: "portfolio_id"
   add_foreign_key "transaction_imports", "accounts"
