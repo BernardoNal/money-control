@@ -33,6 +33,8 @@ module Investments
       attr_reader :rows
 
       def fingerprint_for(row)
+        # This identity is intentionally based on the fields available in the
+        # B3 report; no new metadata column is required on investment trades.
         [
           row["portfolio_id"],
           row["asset_id"],

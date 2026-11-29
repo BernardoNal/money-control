@@ -25,6 +25,8 @@ module Investments
         return failure("Todas as negociações selecionadas precisam de um ativo válido.") unless rows.all? { |row| row["asset_id"].present? }
 
         created_count = 0
+        # The draft and all generated movements must change together so a
+        # validation failure cannot leave a partially imported negotiation set.
         ActiveRecord::Base.transaction do
           rows.each do |row|
             Investments::Transaction.create!(transaction_attributes(row, portfolios.fetch(row["portfolio_id"].to_i)))

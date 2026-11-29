@@ -20,6 +20,10 @@ Its goal is to help contributors understand where the main responsibilities live
   operation history connecting user portfolios to global investment assets
 - `app/models/investments/income.rb`
   income history linked to a portfolio context and the asset that generated the payment
+- `app/models/investments/transaction_import.rb`
+  temporary B3 negotiation import drafts scoped to a user's investment portfolio
+- `app/services/investments/transaction_imports/*`
+  B3 XLSX parsing, review selection, asset resolution, duplicate detection, and atomic confirmation
 - `lib/market_data/*`
   provider abstraction and normalized service boundary for future external market data integrations
 - `app/services/market_data/asset_lookup_service.rb`
