@@ -10,8 +10,24 @@
       <%= render ButtonComponent.new(label: "Cancelar", href: investments_portfolio_transaction_import_cancel_path(@portfolio, @transaction_import), variant: :soft_olive, icon: "fa-solid fa-xmark", data: { turbo_method: :delete, turbo_confirm: "Cancelar esta importação?" }) if @transaction_import.cancelable? %>
     </div>
 
-    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      <% { "valid" => ["Válidas", "text-emerald-700"], "invalid" => ["Com erro", "text-red-700"], "unsupported" => ["Fora do escopo", "text-slate-600"], "selected" => ["Selecionadas", "text-blue-700"], "excluded" => ["Excluídas", "text-slate-600"] }.each do |key, (label, color)| %>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <p class="whitespace-nowrap text-sm text-slate-500">Válidas / Com erro</p>
+        <p class="mt-1 flex items-baseline gap-2 text-2xl font-semibold">
+          <span class="text-emerald-700"><%= @transaction_import.summary["valid"].to_i %></span>
+          <span class="text-slate-400">/</span>
+          <span class="text-red-700"><%= @transaction_import.summary["invalid"].to_i %></span>
+        </p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <p class="whitespace-nowrap text-sm text-slate-500">Possíveis duplicadas / Confirmadas</p>
+        <p class="mt-1 flex items-baseline gap-2 text-2xl font-semibold">
+          <span class="text-amber-700"><%= @transaction_import.summary["possible_duplicate"].to_i %></span>
+          <span class="text-slate-400">/</span>
+          <span class="text-red-700"><%= @transaction_import.summary["confirmed_duplicate"].to_i %></span>
+        </p>
+      </div>
+      <% { "unsupported" => ["Fora do escopo", "text-slate-600"], "selected" => ["Selecionadas", "text-blue-700"], "excluded" => ["Excluídas", "text-slate-600"] }.each do |key, (label, color)| %>
         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
           <p class="whitespace-nowrap text-sm text-slate-500"><%= label %></p>
           <p class="mt-1 text-2xl font-semibold <%= color %>"><%= @transaction_import.summary[key].to_i %></p>
@@ -25,6 +41,7 @@
           <table class="w-full min-w-[1320px] divide-y divide-slate-200 text-left text-sm">
             <thead class="bg-slate-600 text-xs uppercase tracking-wide text-slate-300">
               <tr>
+                <th class="px-2 py-3">Importar</th>
                 <th class="px-2 py-3">Data</th>
                 <th class="px-2 py-3">Carteira</th>
                 <th class="px-2 py-3">Tipo</th>
@@ -35,7 +52,6 @@
                 <th class="px-2 py-3">Valor</th>
                 <th class="px-2 py-3">Instituição</th>
                 <th class="px-2 py-3">Status</th>
-                <th class="px-2 py-3">Importar</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -43,6 +59,13 @@
                 <% valid = row["status"] == "valid" %>
                 <% value_color = row["movement_type"] == "sell" ? "text-rose-600" : "text-emerald-700" %>
                 <tr>
+                  <td class="px-3 py-3">
+                    <% if valid && row["duplicate_type"].blank? %>
+                      <%= check_box_tag "selected_lines[]", row["line_number"], row.fetch("selected", false), class: "h-4 w-4 rounded border-slate-300 text-slate-950" %>
+                    <% else %>
+                      <span class="text-slate-400">-</span>
+                    <% end %>
+                  </td>
                   <td class="px-3 py-3 text-slate-700"><%= row["date"].present? ? Date.parse(row["date"]).strftime("%d/%m/%Y") : "-" %></td>
                   <td class="px-3 py-3 text-slate-700">
                     <% if valid %>
@@ -79,7 +102,11 @@
                   <td class="px-2 py-3 text-right font-semibold <%= value_color %>"><%= row["amount"].present? ? number_to_currency(row["amount"], unit: "R$ ", separator: ",", delimiter: ".") : "-" %></td>
                   <td class="px-2 py-3 text-slate-700"><%= row["institution"].presence || "-" %></td>
                   <td class="px-2 py-3">
-                    <% label, color = if row["status"] == "invalid"
+                    <% label, color = if row["duplicate_type"] == "confirmed"
+                                         ["Duplicada confirmada", "text-red-700"]
+                                       elsif row["duplicate_type"] == "possible"
+                                         ["Possível duplicada", "text-amber-700"]
+                                       elsif row["status"] == "invalid"
                                          ["Com erro", "text-red-700"]
                                        elsif row["status"] == "unsupported"
                                          ["Fora do escopo", "text-slate-600"]
@@ -88,14 +115,8 @@
                                        end %>
                     <span class="whitespace-nowrap font-semibold <%= color %>"><%= label %></span>
                     <% if row["unsupported_reason"].present? %><p class="mt-1 max-w-xs text-xs text-slate-500"><%= row["unsupported_reason"] %></p><% end %>
+                    <% if row["duplicate_reason"].present? %><p class="mt-1 max-w-xs text-xs text-amber-700"><%= row["duplicate_reason"] %></p><% end %>
                     <% if row["errors"].present? %><p class="mt-1 max-w-xs text-xs text-red-700"><%= row["errors"].to_sentence %></p><% end %>
-                  </td>
-                  <td class="px-3 py-3">
-                    <% if valid %>
-                      <%= check_box_tag "selected_lines[]", row["line_number"], row.fetch("selected", true), class: "h-4 w-4 rounded border-slate-300 text-slate-950" %>
-                    <% else %>
-                      <span class="text-slate-400">-</span>
-                    <% end %>
                   </td>
                 </tr>
               <% end %>
@@ -119,7 +140,8 @@
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <%= submit_tag "Salvar revisão", class: "inline-flex items-center rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800" %>
-          <p class="text-sm text-slate-500">A confirmação e a criação das movimentações serão adicionadas no próximo checkpoint.</p>
+          <%= submit_tag "Confirmar importação", formaction: investments_portfolio_transaction_import_confirm_path(@portfolio, @transaction_import), formmethod: :post, data: { turbo_confirm: "Confirmar as negociações selecionadas?" }, class: "inline-flex items-center rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800" %>
+          <p class="text-sm text-slate-500">Linhas duplicadas ficam bloqueadas e não serão importadas.</p>
         </div>
       <% end %>
     <% elsif @transaction_import.status == "completed" %>

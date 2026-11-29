@@ -77,6 +77,7 @@ RSpec.describe "Investments::TransactionImports", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("BBAS3F", "BBAS3", "Compra", "Quantidade", "Preço", "Valor", "Fora do escopo", "Transferência")
+    expect(response.body).to include("Válidas / Com erro", "Possíveis duplicadas / Confirmadas")
     expect(response.body).to include("BBAS3 - Banco do Brasil")
     expect(response.body).to include('data-modal-target="b3-asset-edit-2"', "Alterar ativo")
     expect(response.body).to include("data-searchable-select", "Busque para selecionar")
@@ -129,6 +130,62 @@ RSpec.describe "Investments::TransactionImports", type: :request do
 
     expect(response).to redirect_to(investments_portfolio_path(portfolio))
     expect(transaction_import.reload.status).to eq("cancelled")
+  end
+
+  it "confirms selected rows atomically and creates investment transactions" do
+    file = upload
+    post investments_portfolio_transaction_import_create_path(portfolio), params: { transaction_import: { file: file } }, as: :multipart
+    transaction_import = Investments::TransactionImport.last
+
+    expect do
+      post investments_portfolio_transaction_import_confirm_path(portfolio, transaction_import), params: {
+        selected_lines: ["2"],
+        row_portfolios: { "2" => portfolio.id.to_s },
+        row_assets: { "2" => asset.id.to_s }
+      }
+    end.to change(Investments::Transaction, :count).by(1)
+
+    expect(response).to redirect_to(investments_portfolio_path(portfolio))
+    expect(transaction_import.reload.status).to eq("completed")
+    expect(Investments::Transaction.last).to have_attributes(
+      portfolio: portfolio,
+      asset: asset,
+      transaction_type: "buy",
+      quantity: BigDecimal("10"),
+      price: BigDecimal("25.50")
+    )
+  ensure
+    file&.tempfile&.close!
+  end
+
+  it "marks an already imported negotiation as a confirmed duplicate" do
+    Investments::Transaction.create!(
+      portfolio: portfolio,
+      asset: asset,
+      transaction_type: :buy,
+      quantity: 10,
+      price: 25.50,
+      fees: 0,
+      date: Date.new(2026, 10, 28)
+    )
+    file = upload
+    post investments_portfolio_transaction_import_create_path(portfolio), params: { transaction_import: { file: file } }, as: :multipart
+    transaction_import = Investments::TransactionImport.last
+
+    patch investments_portfolio_transaction_import_update_path(portfolio, transaction_import), params: {
+      selected_lines: ["2"],
+      row_portfolios: { "2" => portfolio.id.to_s },
+      row_assets: { "2" => asset.id.to_s }
+    }
+
+    expect(response).to redirect_to(investments_portfolio_transaction_import_preview_path(portfolio, transaction_import))
+    expect(transaction_import.reload.rows.first).to include(
+      "duplicate_type" => "confirmed",
+      "selected" => false
+    )
+    expect(transaction_import.summary["confirmed_duplicate"]).to eq(1)
+  ensure
+    file&.tempfile&.close!
   end
 
   it "does not expose another user's import" do

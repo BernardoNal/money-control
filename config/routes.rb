@@ -24,6 +24,7 @@ Rails.application.routes.draw do
       post "transaction-import", to: "transaction_imports#create", as: :transaction_import_create
       get "transaction-import/:id", to: "transaction_imports#show", as: :transaction_import_preview
       patch "transaction-import/:id", to: "transaction_imports#update", as: :transaction_import_update
+      post "transaction-import/:id/confirm", to: "transaction_imports#confirm", as: :transaction_import_confirm
       delete "transaction-import/:id", to: "transaction_imports#cancel", as: :transaction_import_cancel
     end
     resources :incomes

@@ -1,9 +1,9 @@
 module Investments
   class TransactionImportsController < ApplicationController
     before_action :set_portfolio
-    before_action :set_transaction_import, only: %i[show update cancel]
-    before_action :load_portfolios, only: %i[new create show update]
-    before_action :load_assets, only: %i[new create show update]
+    before_action :set_transaction_import, only: %i[show update confirm cancel]
+    before_action :load_portfolios, only: %i[new create show update confirm]
+    before_action :load_assets, only: %i[new create show update confirm]
 
     def new
       @transaction_import = @portfolio.transaction_imports.new
@@ -53,6 +53,22 @@ module Investments
 
       redirect_to investments_portfolio_transaction_import_preview_path(@portfolio, @transaction_import),
                   notice: "Revisão das movimentações atualizada."
+    end
+
+    def confirm
+      if @transaction_import.pending? && review_changes_submitted?
+        rows, errors = apply_review_changes
+        return render_review_error(rows, errors) if errors.any?
+
+        @transaction_import.update!(rows: rows, summary: summary_for(rows))
+      end
+
+      result = TransactionImports::Confirmer.call(transaction_import: @transaction_import, user: current_user)
+      if result.success?
+        redirect_to investments_portfolio_path(@portfolio), notice: result.message
+      else
+        redirect_to investments_portfolio_transaction_import_preview_path(@portfolio, @transaction_import), alert: result.message
+      end
     end
 
     def cancel
@@ -133,6 +149,7 @@ module Investments
         )
       end
 
+      rows = TransactionImports::DuplicateDetector.call(rows: rows)
       [rows, errors]
     end
 
@@ -157,6 +174,8 @@ module Investments
         "status" => row.status.to_s,
         "errors" => row.errors,
         "unsupported_reason" => row.unsupported_reason,
+        "duplicate_type" => nil,
+        "duplicate_reason" => nil,
         "requires_review" => row.status == :valid && asset.nil?,
         "selected" => row.status == :valid && asset.present?
       }
@@ -168,11 +187,17 @@ module Investments
       render :show, status: :unprocessable_entity
     end
 
+    def review_changes_submitted?
+      params[:selected_lines].present? || params[:row_assets].present? || params[:row_portfolios].present?
+    end
+
     def summary_for(rows)
       rows.group_by { |row| row["status"] }.transform_values(&:size).merge(
         "selected" => rows.count { |row| row["selected"] },
         "excluded" => rows.count { |row| row["status"] == "valid" && row["selected"] == false },
-        "unsupported" => rows.count { |row| row["status"] == "unsupported" }
+        "unsupported" => rows.count { |row| row["status"] == "unsupported" },
+        "possible_duplicate" => rows.count { |row| row["duplicate_type"] == "possible" },
+        "confirmed_duplicate" => rows.count { |row| row["duplicate_type"] == "confirmed" }
       )
     end
   end
