@@ -64,7 +64,6 @@ module Investments
 
     def load_index_view
       @total_transactions = 5
-      @offset = params[:set].to_i % @total_transactions == 0 ? params[:set].to_i : 0
 
       @selected_transaction_type = permitted_transaction_type(params[:transaction_type])
       @selected_asset = permitted_asset(params[:asset])
@@ -79,10 +78,8 @@ module Investments
       @transactions = @transactions.where(asset: @selected_asset) if @selected_asset.present?
       @transactions = @transactions.where(portfolio: @selected_portfolio) if @selected_portfolio.present?
 
-      @visible_transactions = @transactions
-        .order(date: :desc)
-        .limit(@total_transactions)
-        .offset(@offset)
+      @pagination = Pagination.new(offset: params[:set], per_page: @total_transactions, total_count: @transactions.count)
+      @visible_transactions = @pagination.apply(@transactions.order(date: :desc))
 
     end
 

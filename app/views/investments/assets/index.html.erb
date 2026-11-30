@@ -90,23 +90,7 @@
         </table>
       </div>
 
-      <div class="mt-5 flex items-center justify-end gap-4 text-sm font-medium text-slate-600">
-        <% if @offset > 0 %>
-          <%= link_to investments_assets_path(request.query_parameters.merge(set: @offset - @total_assets)), class: "inline-flex items-center gap-2 rounded-full border border-slate-300 px-3 py-2 text-slate-700 no-underline transition hover:bg-slate-100 hover:text-slate-900" do %>
-            <i class="fa-solid fa-arrow-left"></i>
-            Anterior
-          <% end %>
-        <% end %>
-
-        <span>Pagina <%= (@offset / @total_assets) + 1 %></span>
-
-        <% if @offset + @total_assets < @assets.count %>
-          <%= link_to investments_assets_path(request.query_parameters.merge(set: @offset + @total_assets)), class: "inline-flex items-center gap-2 rounded-full border border-slate-300 px-3 py-2 text-slate-700 no-underline transition hover:bg-slate-100 hover:text-slate-900" do %>
-            Proxima
-            <i class="fa-solid fa-arrow-right"></i>
-          <% end %>
-        <% end %>
-      </div>
+      <%= render "shared/pagination", pagination: @pagination, path: investments_assets_path, anchor: nil, extra: {} %>
     <% else %>
       <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
         <h2 class="text-xl font-semibold text-slate-950">Nenhum ativo encontrado</h2>

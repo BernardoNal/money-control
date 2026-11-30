@@ -58,7 +58,6 @@ class Investments::IncomesController < ApplicationController
 
   def load_index_view
     @total_incomes = 10
-    @offset = params[:set].to_i % @total_incomes == 0 ? params[:set].to_i : 0
 
     @selected_income_type = permitted_income_type(params[:income_type])
     @selected_asset = permitted_asset(params[:asset])
@@ -74,7 +73,8 @@ class Investments::IncomesController < ApplicationController
       incomes: @incomes,
       from_date: income_period_start(@income_period)
     )
-    @visible_incomes = @incomes.order(payment_date: :desc).limit(@total_incomes).offset(@offset)
+    @pagination = Pagination.new(offset: params[:set], per_page: @total_incomes, total_count: @incomes.count)
+    @visible_incomes = @pagination.apply(@incomes.order(payment_date: :desc))
   end
 
   def prepare_invalid_modal(modal)

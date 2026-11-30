@@ -8,6 +8,8 @@ class TransactionsController < ApplicationController
     @filter_categories = Category.for_user(current_user.id).order(:name)
     @filters = filter_params.to_h.symbolize_keys
     @transactions = filtered_transactions
+    @pagination = Pagination.new(offset: params[:set], per_page: 10, total_count: @transactions.count)
+    @visible_transactions = @pagination.apply(@transactions)
   end
 
   def show
