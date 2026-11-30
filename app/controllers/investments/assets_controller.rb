@@ -4,7 +4,6 @@ module Investments
 
     def index
       @total_assets = 5
-      @offset = params[:set].to_i % @total_assets == 0 ? params[:set].to_i : 0
 
       @selected_category = permitted_category(params[:category])
       @selected_subcategory = permitted_subcategory(params[:subcategory])
@@ -18,7 +17,8 @@ module Investments
         pattern = "%#{ActiveRecord::Base.sanitize_sql_like(@query)}%"
         @assets = @assets.where("symbol ILIKE :pattern OR name ILIKE :pattern", pattern: pattern)
       end
-      @visible_assets = @assets.limit(@total_assets).offset(@offset)
+      @pagination = Pagination.new(offset: params[:set], per_page: @total_assets, total_count: @assets.count)
+      @visible_assets = @pagination.apply(@assets)
       @asset_prices = build_asset_prices(@visible_assets)
     end
 

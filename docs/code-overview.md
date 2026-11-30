@@ -34,6 +34,8 @@ Its goal is to help contributors understand where the main responsibilities live
   first concrete provider implementation with Brazil-first asset metadata lookup and latest price retrieval
 - `app/services/investments/portfolio_dashboard_builder.rb`
   central aggregation service for portfolio analytics, including cost-based history and current market-value summaries
+- `app/services/pagination.rb` and `app/helpers/pagination_helper.rb`
+  shared offset-based pagination rules and URL generation for paginated screens, including independent history sections
 
 ## Authentication And User Scope
 

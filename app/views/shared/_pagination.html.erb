@@ -1,0 +1,19 @@
+<% if pagination.visible? %>
+  <div class="mt-5 flex items-center justify-end gap-4 text-sm font-medium text-slate-600">
+    <% if pagination.previous_page? %>
+      <%= link_to pagination_url(path, pagination, pagination.previous_offset, anchor: anchor, extra: extra), class: "inline-flex items-center gap-2 rounded-full border border-slate-300 px-3 py-2 text-slate-700 no-underline transition hover:bg-slate-100 hover:text-slate-900" do %>
+        <i class="fa-solid fa-arrow-left"></i>
+        Anterior
+      <% end %>
+    <% end %>
+
+    <span>Página <%= pagination.current_page %></span>
+
+    <% if pagination.next_page? %>
+      <%= link_to pagination_url(path, pagination, pagination.next_offset, anchor: anchor, extra: extra), class: "inline-flex items-center gap-2 rounded-full border border-slate-300 px-3 py-2 text-slate-700 no-underline transition hover:bg-slate-100 hover:text-slate-900" do %>
+        Próxima
+        <i class="fa-solid fa-arrow-right"></i>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

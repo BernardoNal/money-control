@@ -28,13 +28,14 @@ module Investments
       asset_transactions = @portfolio.transactions
         .where(asset: @asset)
         .order(:date, :id)
-      @asset_transactions_page_size = 5
       @asset_transactions_total = asset_transactions.count
-      requested_offset = params[:history_set].to_i
-      @asset_transactions_offset = requested_offset % @asset_transactions_page_size == 0 ? requested_offset : 0
-      @asset_transactions = asset_transactions
-        .limit(@asset_transactions_page_size)
-        .offset(@asset_transactions_offset)
+      @asset_transactions_pagination = Pagination.new(
+        offset: params[:history_set],
+        per_page: 5,
+        total_count: @asset_transactions_total,
+        param: :history_set
+      )
+      @asset_transactions = @asset_transactions_pagination.apply(asset_transactions)
 
       @asset_incomes = @portfolio.incomes
         .where(asset: @asset)
@@ -45,11 +46,14 @@ module Investments
       @selected_income_type = permitted_income_type(params[:income_type_tab])
       @selected_income_type = @asset_incomes_by_type.keys.first unless @asset_incomes_by_type.key?(@selected_income_type)
       selected_incomes = @asset_incomes_by_type.fetch(@selected_income_type, [])
-      @asset_income_page_size = 5
       @asset_income_total = selected_incomes.size
-      requested_income_offset = params[:income_history_set].to_i
-      @asset_income_offset = requested_income_offset % @asset_income_page_size == 0 ? requested_income_offset : 0
-      @visible_asset_incomes = selected_incomes.slice(@asset_income_offset, @asset_income_page_size) || []
+      @asset_income_pagination = Pagination.new(
+        offset: params[:income_history_set],
+        per_page: 5,
+        total_count: @asset_income_total,
+        param: :income_history_set
+      )
+      @visible_asset_incomes = @asset_income_pagination.apply(selected_incomes)
     end
 
     private

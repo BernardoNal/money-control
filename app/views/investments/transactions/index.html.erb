@@ -212,35 +212,7 @@
         </table>
       </div>
 
-      <div class="mt-5 flex items-center justify-end gap-4 text-sm font-medium text-slate-600">
-        <% if @offset > 0 %>
-          <%= link_to investments_transactions_path(
-                        request.query_parameters.merge(
-                          set: @offset - @total_transactions
-                        )
-                      ),
-                      class: "inline-flex items-center gap-2 rounded-full border border-slate-300 px-3 py-2 text-slate-700 no-underline transition hover:bg-slate-100 hover:text-slate-900" do %>
-            <i class="fa-solid fa-arrow-left"></i>
-            Anterior
-          <% end %>
-        <% end %>
-
-        <span>
-          Página <%= (@offset / @total_transactions) + 1 %>
-        </span>
-
-        <% if @offset + @total_transactions < @transactions.count %>
-          <%= link_to investments_transactions_path(
-                        request.query_parameters.merge(
-                          set: @offset + @total_transactions
-                        )
-                      ),
-                      class: "inline-flex items-center gap-2 rounded-full border border-slate-300 px-3 py-2 text-slate-700 no-underline transition hover:bg-slate-100 hover:text-slate-900" do %>
-            Próxima
-            <i class="fa-solid fa-arrow-right"></i>
-          <% end %>
-        <% end %>
-      </div>
+      <%= render "shared/pagination", pagination: @pagination, path: investments_transactions_path, anchor: nil, extra: {} %>
     <% else %>
       <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
         <i class="fa-solid fa-chart-line text-4xl text-slate-300"></i>

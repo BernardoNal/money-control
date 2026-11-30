@@ -273,25 +273,11 @@
             </table>
           </div>
 
-          <% if @asset_transactions_total > @asset_transactions_page_size %>
-            <% current_history_page = (@asset_transactions_offset / @asset_transactions_page_size) + 1 %>
-            <% next_history_offset = @asset_transactions_offset + @asset_transactions_page_size %>
-            <div class="mt-5 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 text-sm">
-              <% if @asset_transactions_offset.positive? %>
-                <%= link_to "Anterior", request.query_parameters.merge(history_set: @asset_transactions_offset - @asset_transactions_page_size, anchor: "transaction-history"), class: "font-medium text-[#000080] hover:underline" %>
-              <% else %>
-                <span class="text-slate-400">Anterior</span>
-              <% end %>
-
-              <span class="text-slate-500">Página <%= current_history_page %></span>
-
-              <% if next_history_offset < @asset_transactions_total %>
-                <%= link_to "Próxima", request.query_parameters.merge(history_set: next_history_offset, anchor: "transaction-history"), class: "font-medium text-[#000080] hover:underline" %>
-              <% else %>
-                <span class="text-slate-400">Próxima</span>
-              <% end %>
-            </div>
-          <% end %>
+          <%= render "shared/pagination",
+                     pagination: @asset_transactions_pagination,
+                     path: investments_portfolio_asset_detail_path(@portfolio, @asset),
+                     anchor: "transaction-history",
+                     extra: {} %>
         <% else %>
           <div class="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-slate-600">
             Nenhuma transação encontrada para este ativo nesta carteira.
@@ -386,23 +372,11 @@
               <span>Líquido: <strong class="text-emerald-700"><%= privacy_value(number_to_currency(group_net_amount, unit: currency_unit, separator: ",", delimiter: ".")) %></strong></span>
             </div>
 
-            <% if @asset_income_total > @asset_income_page_size %>
-              <% current_income_page = (@asset_income_offset / @asset_income_page_size) + 1 %>
-              <% next_income_offset = @asset_income_offset + @asset_income_page_size %>
-              <div class="mt-4 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 text-sm">
-                <% if @asset_income_offset.positive? %>
-                  <%= link_to "Anterior", request.query_parameters.merge(income_type_tab: @selected_income_type, income_history_set: @asset_income_offset - @asset_income_page_size, anchor: "income-history"), class: "font-medium text-[#000080] hover:underline" %>
-                <% else %>
-                  <span class="text-slate-400">Anterior</span>
-                <% end %>
-                <span class="text-slate-500">Página <%= current_income_page %></span>
-                <% if next_income_offset < @asset_income_total %>
-                  <%= link_to "Próxima", request.query_parameters.merge(income_type_tab: @selected_income_type, income_history_set: next_income_offset, anchor: "income-history"), class: "font-medium text-[#000080] hover:underline" %>
-                <% else %>
-                  <span class="text-slate-400">Próxima</span>
-                <% end %>
-              </div>
-            <% end %>
+            <%= render "shared/pagination",
+                       pagination: @asset_income_pagination,
+                       path: investments_portfolio_asset_detail_path(@portfolio, @asset),
+                       anchor: "income-history",
+                       extra: { income_type_tab: @selected_income_type } %>
           </section>
         <% else %>
           <div class="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-slate-600">
