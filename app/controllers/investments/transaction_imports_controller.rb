@@ -84,7 +84,7 @@ module Investments
     private
 
     def set_portfolio
-      @portfolio = current_user.investment_portfolios.find(params[:portfolio_id])
+      @portfolio = user_resource_scope.portfolio!(params[:portfolio_id])
     end
 
     def set_transaction_import
@@ -92,12 +92,12 @@ module Investments
     end
 
     def load_portfolios
-      @portfolios = current_user.investment_portfolios.order(:name)
+      @portfolios = user_resource_scope.portfolios.order(:name)
       @portfolios_by_id = @portfolios.index_by(&:id)
     end
 
     def load_assets
-      @assets = Investments::Asset.where(active: true).order(:symbol)
+      @assets = user_resource_scope.assets(active_only: true).order(:symbol)
       @assets_by_id = @assets.index_by(&:id)
       @assets_by_symbol = @assets.index_by { |asset| asset.symbol.to_s.upcase }
     end

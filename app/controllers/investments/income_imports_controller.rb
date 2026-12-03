@@ -73,7 +73,7 @@ module Investments
     private
 
     def set_portfolio
-      @portfolio = current_user.investment_portfolios.find(params[:portfolio_id])
+      @portfolio = user_resource_scope.portfolio!(params[:portfolio_id])
     end
 
     def set_income_import

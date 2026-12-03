@@ -84,7 +84,7 @@ module Transactions
     def set_account
       # Always resolve the account through the current user's association;
       # never trust only the account_id sent by the form.
-      @account = current_user.accounts.find(params[:account_id])
+    @account = user_resource_scope.account!(params[:account_id])
     end
 
     def set_categories
@@ -92,7 +92,7 @@ module Transactions
         true => Category.uncategorized(income: true),
         false => Category.uncategorized(income: false)
       }
-      @categories = Category.for_user(current_user.id).order(:name)
+      @categories = user_resource_scope.categories.order(:name)
       @categories_by_direction = @categories.group_by(&:is_income)
     end
 
