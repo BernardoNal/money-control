@@ -4,8 +4,8 @@ class TransactionsController < ApplicationController
   before_action :set_accounts, only: %i[new create edit update]
 
   def index
-    @filter_accounts = current_user.accounts.order(:name)
-    @filter_categories = Category.for_user(current_user.id).order(:name)
+    @filter_accounts = user_resource_scope.accounts.order(:name)
+    @filter_categories = user_resource_scope.categories.order(:name)
     @filters = filter_params.to_h.symbolize_keys
     @transactions = filtered_transactions
     @pagination = Pagination.new(offset: params[:set], per_page: 10, total_count: @transactions.count)
@@ -77,11 +77,11 @@ class TransactionsController < ApplicationController
   end
 
   def set_categories
-    @categories = Category.for_user(current_user.id).order(:name)
+    @categories = user_resource_scope.categories.order(:name)
   end
 
   def set_accounts
-    @accounts = Account.where(user: current_user)
+    @accounts = user_resource_scope.accounts
   end
 
   def filtered_transactions
@@ -113,7 +113,7 @@ class TransactionsController < ApplicationController
     # Account changes must also respect user authorization, including when
     # the form attempts to submit a different account.
     # Scope destination accounts to the current user before changing ownership.
-    @transaction.account = current_user.accounts.find(account_id)
+    @transaction.account = user_resource_scope.account!(account_id)
   rescue ActiveRecord::RecordNotFound
     redirect_to root_path
   end

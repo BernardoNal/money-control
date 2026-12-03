@@ -107,7 +107,7 @@ class Investments::IncomesController < ApplicationController
     return if @income.persisted? && portfolio_id.blank?
 
     # Scope destination portfolios to the current user before changing ownership.
-    @income.portfolio = current_user.investment_portfolios.find(portfolio_id)
+    @income.portfolio = user_resource_scope.portfolio!(portfolio_id)
   rescue ActiveRecord::RecordNotFound
     redirect_to root_path
   end
@@ -125,14 +125,14 @@ class Investments::IncomesController < ApplicationController
     )
   end
   def load_index_collections
-    @portfolios = Investments::Portfolio.where(user: current_user).order(:name).map { |portfolio| [portfolio.name, portfolio.id] }
-    @assets = Investments::Asset.order(:symbol).map { |a| ["#{a.symbol} - #{a.name.first(20)}", a.id] }
+    @portfolios = user_resource_scope.portfolios.order(:name).map { |portfolio| [portfolio.name, portfolio.id] }
+    @assets = user_resource_scope.assets.order(:symbol).map { |a| ["#{a.symbol} - #{a.name.first(20)}", a.id] }
     @income_types = income_options
   end
 
 
   def load_form_collections
-    @portfolios = Investments::Portfolio.where(user: current_user)
+    @portfolios = user_resource_scope.portfolios
                                     .order(:name)
                                     .map { |portfolio| [portfolio.name, portfolio.id] }
 
@@ -160,14 +160,14 @@ class Investments::IncomesController < ApplicationController
 
   def permitted_asset(value)
     return if value.blank?
-    return value if Investments::Asset.exists?(id: value)
+    return value if user_resource_scope.asset(value).present?
 
     nil
   end
 
   def permitted_portifolio(value)
     return if value.blank?
-    return value if Investments::Portfolio.where(user: current_user).exists?(id: value)
+    return value if user_resource_scope.portfolio(value).present?
     nil
   end
 

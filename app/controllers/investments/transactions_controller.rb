@@ -130,20 +130,20 @@ module Investments
 
     def permitted_asset(value)
       return if value.blank?
-      return value if Investments::Asset.where(active: true).exists?(id: value)
+      return value if user_resource_scope.asset(value, active_only: true).present?
 
       nil
     end
 
     def permitted_portifolio(value)
       return if value.blank?
-      return value if Investments::Portfolio.where(user: current_user).exists?(id: value)
+      return value if user_resource_scope.portfolio(value).present?
       nil
     end
 
     def load_form_collections
-      @portfolios = current_user
-        .investment_portfolios
+      @portfolios = user_resource_scope
+        .portfolios
         .order(:name)
 
       @transaction_types =
@@ -186,7 +186,7 @@ module Investments
       return if @transaction.persisted? && portfolio_id.blank?
 
       # Scope destination portfolios to the current user before changing ownership.
-      @transaction.portfolio = current_user.investment_portfolios.find(portfolio_id)
+      @transaction.portfolio = user_resource_scope.portfolio!(portfolio_id)
     rescue ActiveRecord::RecordNotFound
       redirect_to root_path
     end

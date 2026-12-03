@@ -36,6 +36,8 @@ Its goal is to help contributors understand where the main responsibilities live
   central aggregation service for portfolio analytics, including cost-based history and current market-value summaries
 - `app/services/pagination.rb` and `app/helpers/pagination_helper.rb`
   shared offset-based pagination rules and URL generation for paginated screens, including independent history sections
+- `app/services/user_resource_scope.rb`
+  shared user-scoped lookup for accounts, portfolios, categories, and the global asset catalog
 
 ## Authentication And User Scope
 

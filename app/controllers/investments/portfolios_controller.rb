@@ -30,7 +30,7 @@ module Investments
     end
 
     def create
-      @portfolio = current_user.investment_portfolios.new(portfolio_params)
+      @portfolio = user_resource_scope.portfolios.new(portfolio_params)
 
       if @portfolio.save
         redirect_to investments_portfolio_path(@portfolio), notice: t(".created")
@@ -78,7 +78,7 @@ module Investments
 
     def set_portfolio
       # User-owned portfolios must always be resolved through the authenticated user.
-      @portfolio = current_user.investment_portfolios.find(params[:id])
+      @portfolio = user_resource_scope.portfolio!(params[:id])
       authorize @portfolio
     end
 
@@ -89,9 +89,9 @@ module Investments
     def modal_portfolio_record(modal)
       case modal
       when "edit"
-        current_user.investment_portfolios.find_by(id: params[:portfolio_id]) || current_user.investment_portfolios.new
+        user_resource_scope.portfolio(params[:portfolio_id]) || user_resource_scope.portfolios.new
       when "new"
-        current_user.investment_portfolios.new
+        user_resource_scope.portfolios.new
       end
     end
 

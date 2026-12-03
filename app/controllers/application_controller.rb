@@ -17,6 +17,10 @@ class ApplicationController < ActionController::Base
 
   private
 
+  def user_resource_scope
+    @user_resource_scope ||= UserResourceScope.new(current_user)
+  end
+
   def record_not_found
     redirect_to(record_not_found_redirect_path, alert: "Registro não encontrado ou indisponivel.")
   end
